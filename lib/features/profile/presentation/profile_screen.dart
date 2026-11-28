@@ -199,6 +199,11 @@ class SettingsScreen extends ConsumerWidget {
           SectionCard(
             children: [
               _Tile(
+                icon: CloserIcons.block,
+                label: 'Blocked people',
+                onTap: () => context.push(Routes.blockedPeople),
+              ),
+              _Tile(
                 icon: CloserIcons.signOut,
                 label: 'Sign out',
                 onTap: () => _signOut(context, ref),

@@ -65,7 +65,9 @@ class InMemoryGroupsRepository implements GroupsBackend, PhotosBackend {
 
   /// Active photos the current user may see (RLS hides reported ones).
   List<_PhotoRow> _visible(String groupId) =>
-      _active(groupId).where((p) => !_hidden(p.id)).toList();
+      _active(groupId)
+          .where((p) => !_hidden(p.id) && !isBlockedWith(p.uploaderId))
+          .toList();
 
   /// Pass running or inside the grace period (server: is_group_premium).
   bool _isPremium(String groupId) {
@@ -466,6 +468,54 @@ class InMemoryGroupsRepository implements GroupsBackend, PhotosBackend {
     return null;
   }
 
+  /// (blocker, blocked) pairs (server: user_blocks).
+  final _blocks = <(String, String)>{};
+
+  /// Reports of people and moments: (reporter, reported, milestone).
+  final memberReports = <(String, String, String?)>[];
+
+  /// Server: is_blocked_between, for the current user.
+  bool isBlockedWith(String? userId) =>
+      userId != null &&
+      (_blocks.contains((currentUserId, userId)) ||
+          _blocks.contains((userId, currentUserId)));
+
+  @override
+  Future<void> block(String userId) async {
+    await _wait();
+    if (userId == currentUserId) _fail('invalid_block');
+    _blocks.add((currentUserId, userId));
+  }
+
+  @override
+  Future<void> unblock(String userId) async {
+    await _wait();
+    _blocks.remove((currentUserId, userId));
+  }
+
+  @override
+  Future<List<BlockedPerson>> myBlocks() async {
+    await _wait();
+    return [
+      for (final (blocker, blocked) in _blocks)
+        if (blocker == currentUserId)
+          BlockedPerson(userId: blocked, displayName: displayNameOf(blocked)),
+    ];
+  }
+
+  @override
+  Future<void> reportMember(
+    String userId,
+    String groupId,
+    ReportReason reason, {
+    String? milestoneId,
+  }) async {
+    await _wait();
+    if (userId == currentUserId) _fail('report_self');
+    _requireMember(groupId);
+    memberReports.add((currentUserId, userId, milestoneId));
+  }
+
   /// Server: blocked_by_removal.
   bool _blockedByRemoval(_InviteRow i) {
     final removedAt = _removals[(i.groupId, currentUserId)];
@@ -498,6 +548,9 @@ class InMemoryGroupsRepository implements GroupsBackend, PhotosBackend {
     if (status != InviteStatus.valid) return InvitePreview(status: status);
     if (_blockedByRemoval(inv)) {
       return const InvitePreview(status: InviteStatus.removed);
+    }
+    if (isBlockedWith(inv.createdBy)) {
+      return const InvitePreview(status: InviteStatus.invalid);
     }
     final g = _groups[inv.groupId]!;
     final members = _members[inv.groupId]!;
@@ -537,6 +590,9 @@ class InMemoryGroupsRepository implements GroupsBackend, PhotosBackend {
     if (status != InviteStatus.valid) return RedeemResult(status: status);
     if (_blockedByRemoval(inv)) {
       return const RedeemResult(status: InviteStatus.removed);
+    }
+    if (isBlockedWith(inv.createdBy)) {
+      return const RedeemResult(status: InviteStatus.invalid);
     }
     final cap = _groups[inv.groupId]!.type.maxMembers;
     if (cap != null && members.length >= cap) {

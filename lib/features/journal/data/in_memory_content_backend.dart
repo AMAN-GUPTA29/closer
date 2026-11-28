@@ -86,7 +86,9 @@ class InMemoryContentBackend implements ContentBackend {
         for (final p in groups.activePhotosOf(g))
           PhotoEntry(p, p.takenAt ?? p.uploadedAt),
       for (final m in _milestones.values)
-        if (ids.contains(m.groupId) && m.eventDate.isBefore(endOfToday))
+        if (ids.contains(m.groupId) &&
+            m.eventDate.isBefore(endOfToday) &&
+            !groups.isBlockedWith(m.createdBy))
           MilestoneEntry(
             _withCover(m),
             DateTime(
@@ -145,7 +147,9 @@ class InMemoryContentBackend implements ContentBackend {
   Future<List<Milestone>> milestones(String groupId) async {
     _requireMember(groupId);
     return _milestones.values
-        .where((m) => m.groupId == groupId)
+        .where(
+          (m) => m.groupId == groupId && !groups.isBlockedWith(m.createdBy),
+        )
         .map(_withCover)
         .toList()
       ..sort((a, b) => b.eventDate.compareTo(a.eventDate));

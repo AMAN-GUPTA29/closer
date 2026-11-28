@@ -4,6 +4,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/backend_errors.dart';
 import '../../../core/models/group_type.dart';
 import '../../invitations/domain/invitation_models.dart';
+import '../../photos/domain/photo_models.dart';
 import '../domain/group_models.dart';
 
 abstract interface class GroupsRepository {
@@ -33,6 +34,19 @@ abstract interface class GroupsRepository {
 
   /// Owner chooses a cover photo; null = use the newest photo.
   Future<void> setCover(String groupId, String? photoId);
+
+  /// Blocking works both ways and the other person isn't told.
+  Future<void> block(String userId);
+  Future<void> unblock(String userId);
+  Future<List<BlockedPerson>> myBlocks();
+
+  /// Reports a person, or their moment when [milestoneId] is set.
+  Future<void> reportMember(
+    String userId,
+    String groupId,
+    ReportReason reason, {
+    String? milestoneId,
+  });
 }
 
 abstract interface class InvitationsRepository {
@@ -94,6 +108,19 @@ class UnconfiguredGroupsRepository implements GroupsBackend {
   Future<void> deleteGroup(String groupId) async => _fail();
   @override
   Future<void> setCover(String groupId, String? photoId) async => _fail();
+  @override
+  Future<void> block(String userId) async => _fail();
+  @override
+  Future<void> unblock(String userId) async => _fail();
+  @override
+  Future<List<BlockedPerson>> myBlocks() async => _fail();
+  @override
+  Future<void> reportMember(
+    String userId,
+    String groupId,
+    ReportReason reason, {
+    String? milestoneId,
+  }) async => _fail();
   @override
   Future<List<Invitation>> invitations(String groupId) async => _fail();
   @override
@@ -214,6 +241,35 @@ class SupabaseGroupsRepository implements GroupsBackend {
   @override
   Future<void> deleteGroup(String groupId) =>
       _rpc('delete_group', {'p_group_id': groupId});
+
+  @override
+  Future<void> block(String userId) =>
+      _rpc('block_user', {'p_user_id': userId});
+
+  @override
+  Future<void> unblock(String userId) =>
+      _rpc('unblock_user', {'p_user_id': userId});
+
+  @override
+  Future<List<BlockedPerson>> myBlocks() => guardBackend(() async {
+    final rows = await _db.rpc<List<dynamic>>('my_blocks');
+    return rows
+        .map((r) => BlockedPerson.fromJson(r as Map<String, dynamic>))
+        .toList();
+  });
+
+  @override
+  Future<void> reportMember(
+    String userId,
+    String groupId,
+    ReportReason reason, {
+    String? milestoneId,
+  }) => _rpc('report_member', {
+    'p_user_id': userId,
+    'p_group_id': groupId,
+    'p_reason': reason.name,
+    'p_milestone_id': milestoneId,
+  });
 
   @override
   Future<void> setCover(String groupId, String? photoId) =>

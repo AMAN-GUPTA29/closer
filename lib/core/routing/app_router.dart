@@ -22,6 +22,7 @@ import '../../features/journal/presentation/all_journal_screen.dart';
 import '../../features/journal/presentation/special_moment_screen.dart';
 import '../../features/notifications/presentation/notification_preferences_screen.dart';
 import '../../features/photos/presentation/all_photos_screen.dart';
+import '../../features/profile/presentation/blocked_people_screen.dart';
 import '../../features/profile/presentation/delete_account_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/purchased_groups_screen.dart';
@@ -280,6 +281,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'delete',
                     parentNavigatorKey: _rootKey,
                     builder: (context, state) => const DeleteAccountScreen(),
+                  ),
+                  GoRoute(
+                    path: 'blocked',
+                    parentNavigatorKey: _rootKey,
+                    builder: (context, state) => const BlockedPeopleScreen(),
                   ),
                 ],
               ),

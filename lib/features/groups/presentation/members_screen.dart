@@ -7,11 +7,13 @@ import '../../../core/theme/closer_icons.dart';
 import '../../../core/theme/closer_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../core/models/group_type.dart';
+import '../../photos/presentation/report_photo_sheet.dart';
 import '../application/group_providers.dart';
 import '../domain/group_models.dart';
 import 'group_widgets.dart';
 
-enum _MemberAction { makeOwner, remove }
+enum _MemberAction { makeOwner, remove, report, block, unblock }
 
 class MembersScreen extends ConsumerWidget {
   const MembersScreen({super.key, required this.groupId});
@@ -26,6 +28,22 @@ class MembersScreen extends ConsumerWidget {
     _MemberAction action,
   ) async {
     final actions = ref.read(groupActionsProvider);
+    switch (action) {
+      case _MemberAction.report:
+        return _report(context, actions, group, member);
+      case _MemberAction.block:
+        return _block(context, actions, group, member);
+      case _MemberAction.unblock:
+        try {
+          await actions.unblock(member.userId);
+        } catch (e) {
+          if (context.mounted) showFailure(context, e);
+        }
+        return;
+      case _MemberAction.makeOwner || _MemberAction.remove:
+        break;
+    }
+    if (!context.mounted) return;
     final ok = await showConfirmationDialog(
       context,
       title: action == _MemberAction.remove
@@ -52,9 +70,70 @@ class MembersScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _report(
+    BuildContext context,
+    GroupActions actions,
+    Group group,
+    GroupMember member,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final reason = await showReportSheet(
+      context,
+      title: 'Report ${member.displayName}',
+      message:
+          'For their name, profile photo or how they behave. The Keeploom '
+          'team will review it, and ${member.displayName} won’t be told who '
+          'reported them. To report a photo or moment, open it instead.',
+    );
+    if (reason == null) return;
+    try {
+      await actions.reportMember(member.userId, group.id, reason);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Reported. Thanks for telling us.')),
+      );
+    } catch (e) {
+      if (context.mounted) showFailure(context, e);
+    }
+  }
+
+  /// In a couple group there is no one else to share it with, so blocking
+  /// also means leaving.
+  Future<void> _block(
+    BuildContext context,
+    GroupActions actions,
+    Group group,
+    GroupMember member,
+  ) async {
+    final couple = group.type == GroupType.couple;
+    final name = member.displayName;
+    final ok = await showConfirmationDialog(
+      context,
+      title: couple ? 'Block $name and leave?' : 'Block $name?',
+      message:
+          'You won’t see each other’s photos or moments in any group, or get '
+          'notifications about each other. $name won’t be told.'
+          '${couple ? ' You’ll also leave ${group.name}.' : ''}',
+      confirmLabel: couple ? 'Block and leave' : 'Block',
+      destructive: true,
+    );
+    if (!ok) return;
+    try {
+      await actions.block(member.userId);
+      if (couple) {
+        await actions.leaveGroup(group.id);
+        if (context.mounted) context.go(Routes.home);
+      }
+    } catch (e) {
+      if (context.mounted) showFailure(context, e);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final group = ref.watch(groupProvider(groupId));
+    final blocked = {
+      for (final b in ref.watch(myBlocksProvider).value ?? const []) b.userId,
+    };
     final members = ref.watch(groupMembersProvider(groupId));
     final myId = ref.watch(currentUserIdProvider);
 
@@ -99,6 +178,7 @@ class MembersScreen extends ConsumerWidget {
                         member: m,
                         isMe: m.userId == myId,
                         canManage: g.isOwner && m.userId != myId,
+                        blocked: blocked.contains(m.userId),
                         onAction: (a) => _act(context, ref, g, m, a),
                       ),
                   ],
@@ -123,12 +203,14 @@ class _MemberTile extends StatelessWidget {
     required this.member,
     required this.isMe,
     required this.canManage,
+    required this.blocked,
     required this.onAction,
   });
 
   final GroupMember member;
   final bool isMe;
   final bool canManage;
+  final bool blocked;
   final ValueChanged<_MemberAction> onAction;
 
   @override
@@ -137,7 +219,7 @@ class _MemberTile extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.only(
         left: CloserSpacing.md,
-        right: canManage ? CloserSpacing.xxs : CloserSpacing.md,
+        right: isMe ? CloserSpacing.md : CloserSpacing.xxs,
       ),
       minTileHeight: 62,
       horizontalTitleGap: 12,
@@ -150,7 +232,9 @@ class _MemberTile extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        'Joined ${formatShortDayMonth(member.joinedAt.toLocal())}',
+        blocked
+            ? 'Blocked'
+            : 'Joined ${formatShortDayMonth(member.joinedAt.toLocal())}',
         style: context.text.bodySmall,
       ),
       trailing: Row(
@@ -164,19 +248,33 @@ class _MemberTile extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-          if (canManage)
+          if (!isMe)
             PopupMenuButton<_MemberAction>(
               tooltip: 'Options for ${member.displayName}',
               icon: Icon(CloserIcons.more, color: c.textPrimary, size: 20),
               onSelected: onAction,
-              itemBuilder: (_) => const [
+              itemBuilder: (_) => [
+                if (canManage) ...const [
+                  PopupMenuItem(
+                    value: _MemberAction.makeOwner,
+                    child: Text('Make owner'),
+                  ),
+                  PopupMenuItem(
+                    value: _MemberAction.remove,
+                    child: Text('Remove from group'),
+                  ),
+                ],
                 PopupMenuItem(
-                  value: _MemberAction.makeOwner,
-                  child: Text('Make owner'),
+                  value: _MemberAction.report,
+                  child: Text('Report ${member.displayName}'),
                 ),
                 PopupMenuItem(
-                  value: _MemberAction.remove,
-                  child: Text('Remove from group'),
+                  value: blocked ? _MemberAction.unblock : _MemberAction.block,
+                  child: Text(
+                    blocked
+                        ? 'Unblock ${member.displayName}'
+                        : 'Block ${member.displayName}',
+                  ),
                 ),
               ],
             ),

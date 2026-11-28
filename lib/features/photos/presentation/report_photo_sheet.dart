@@ -9,17 +9,32 @@ import '../domain/photo_models.dart';
 Future<ReportReason?> showReportPhotoSheet(
   BuildContext context, {
   required String? uploaderName,
+}) => showReportSheet(
+  context,
+  title: 'Report this photo',
+  message:
+      'It will be hidden for you and sent to the Keeploom team to review. '
+      '${uploaderName ?? 'The person who shared it'} won’t be told who '
+      'reported it.',
+);
+
+/// The same sheet for a person or a moment.
+Future<ReportReason?> showReportSheet(
+  BuildContext context, {
+  required String title,
+  required String message,
 }) => showModalBottomSheet<ReportReason>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  builder: (_) => _ReportPhotoSheet(uploaderName: uploaderName),
+  builder: (_) => _ReportPhotoSheet(title: title, message: message),
 );
 
 class _ReportPhotoSheet extends StatefulWidget {
-  const _ReportPhotoSheet({required this.uploaderName});
+  const _ReportPhotoSheet({required this.title, required this.message});
 
-  final String? uploaderName;
+  final String title;
+  final String message;
 
   @override
   State<_ReportPhotoSheet> createState() => _ReportPhotoSheetState();
@@ -31,7 +46,6 @@ class _ReportPhotoSheetState extends State<_ReportPhotoSheet> {
   @override
   Widget build(BuildContext context) {
     final c = context.closerColors;
-    final who = widget.uploaderName ?? 'The person who shared it';
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
@@ -46,17 +60,10 @@ class _ReportPhotoSheetState extends State<_ReportPhotoSheet> {
           children: [
             Semantics(
               header: true,
-              child: Text(
-                'Report this photo',
-                style: context.text.headlineSmall,
-              ),
+              child: Text(widget.title, style: context.text.headlineSmall),
             ),
             const SizedBox(height: CloserSpacing.xs),
-            Text(
-              'It will be hidden for you and sent to the Keeploom team to '
-              'review. $who won’t be told who reported it.',
-              style: context.text.bodyMedium,
-            ),
+            Text(widget.message, style: context.text.bodyMedium),
             const SizedBox(height: CloserSpacing.sm),
             for (final r in ReportReason.values)
               Semantics(
