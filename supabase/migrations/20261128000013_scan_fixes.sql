@@ -84,7 +84,8 @@ as $$
 begin
   delete from public.group_events where created_at < now() - interval '1 day';
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
-    delete from cron.job_run_details where end_time < now() - interval '7 days';
+    -- Dynamic: the table only exists where pg_cron is installed.
+    execute $q$delete from cron.job_run_details where end_time < now() - interval '7 days'$q$;
   end if;
 end;
 $$;
