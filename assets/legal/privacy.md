@@ -19,6 +19,7 @@ Keeploom is a private place to share photos and moments with the people closest 
 - **Blocks:** if you block someone, we record that you blocked them so we can keep you apart. They aren't told.
 - **Purchases:** which group a Keeploom Memories pass applies to, when it was bought and when it ends. Payments are handled by Apple or Google; we never see your card details.
 - **Device details for notifications:** a push token for your phone, so we can tell you when something new is shared. You can turn notifications off in Profile.
+- **Crash reports:** if the app crashes or hits an unexpected error, it sends a report to Google Firebase Crashlytics: what went wrong in the app's code, the app and system version, the phone model and a random ID for this installation. It doesn't include your name, email, photos or what you wrote.
 - **Basic technical data:** our hosting providers keep standard server logs (such as IP address and request times) for security and to keep the service running.
 
 We remove location data (GPS) and other hidden metadata from your photos on your phone before they are uploaded.
@@ -46,6 +47,7 @@ We use a small number of trusted providers to run Keeploom. They process data on
 
 - **Supabase:** account sign-in, database and private photo storage.
 - **Google Firebase Cloud Messaging and Apple Push Notification service:** delivering notifications.
+- **Google Firebase Crashlytics:** crash reports, kept for 90 days, used only to fix problems.
 - **RevenueCat, Apple App Store and Google Play:** processing and checking purchases.
 
 These providers may store data on servers outside your country. They are required to protect it.
@@ -56,6 +58,7 @@ These providers may store data on servers outside your country. They are require
 - **Photos you delete** are removed from storage shortly after, unless they are under review after a report.
 - **Reported photos** are kept until the review is finished, or for as long as the law or the police require, even if the photo, group or account is deleted meanwhile. We then keep a record of the report and its outcome, without the caption. Reports of a moment or a person keep a copy of what was reported only until the review is finished.
 - **When a Keeploom Memories pass ends or is refunded with no paid time left,** the group keeps every photo and has 30 days to renew. After that, new photos can be added only while the group has fewer than 10. Photos above 10 are not removed automatically: we keep them until the Keeploom team approves their removal, which is then permanent. The group then becomes a normal Basic group, and the Basic rule above applies again. To decide, the team needs only the group's name, dates, photo count and storage size, not the photos themselves.
+- **Database backups** are encrypted and kept for 14 days, so an account or photo record you delete can remain in a backup until it expires.
 - **When you delete your account,** we delete your profile, sign-in details, memberships, notifications and settings. Photos and moments you shared with a group stay with that group for the other members, without your name. Groups where you were the only member are deleted.
 
 ## Your choices and rights

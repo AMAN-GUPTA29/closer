@@ -7,6 +7,7 @@ import '../core/routing/app_router.dart';
 import '../core/theme/appearance.dart';
 import '../core/theme/closer_theme.dart';
 import '../core/sync/app_sync.dart';
+import '../features/auth/presentation/auth_notice_listener.dart';
 import '../features/invitations/application/invite_links.dart';
 
 class CloserApp extends ConsumerWidget {
@@ -31,8 +32,10 @@ class CloserApp extends ConsumerWidget {
             theme.brightness,
             context.closerColors.background,
           ),
-          child: InviteLinkListener(
-            child: AppSync(child: child ?? const SizedBox.shrink()),
+          child: AuthNoticeListener(
+            child: InviteLinkListener(
+              child: AppSync(child: child ?? const SizedBox.shrink()),
+            ),
           ),
         );
       },
