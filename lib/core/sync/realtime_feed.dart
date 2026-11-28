@@ -84,6 +84,13 @@ class SupabaseRealtimeFeed implements RealtimeFeed {
           table: 'group_members',
           callback: (p) => emit('group_members', p),
         )
+        // Removals: RLS hides the removed rows, so the server signals them.
+        .onPostgresChanges(
+          event: sb.PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'group_events',
+          callback: (p) => emit('group_events', p),
+        )
         .subscribe();
     return out.stream;
   }

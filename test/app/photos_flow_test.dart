@@ -149,6 +149,28 @@ void main() {
     expect((await repo.photos(groupId)).photos, hasLength(10));
   });
 
+  testWidgets('a camera photo lost when Android stopped the app comes back', (
+    tester,
+  ) async {
+    await pumpCloserApp(
+      tester,
+      repository: auth,
+      groups: repo,
+      extra: [
+        imageProcessorProvider.overrideWithValue(FakeImageProcessor()),
+        photoPickerProvider.overrideWithValue((_) async => tinyPng),
+        lostPhotoRecoveryProvider.overrideWithValue(() async => tinyPng),
+      ],
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(AddMemoryScreen), findsOneWidget);
+    expect(find.text('Add more'), findsOneWidget, reason: 'one photo is in');
+    await tester.tap(find.text('Crew').last);
+    await tester.pumpAndSettle();
+    await tapButton(tester, 'Share');
+    expect((await repo.photos(groupId)).photos, hasLength(1));
+  });
+
   testWidgets('a failed upload shows Retry and does not duplicate', (
     tester,
   ) async {

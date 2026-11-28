@@ -171,7 +171,8 @@ class _NotificationTile extends StatelessWidget {
     final c = context.closerColors;
     final text = n.message(group?.name ?? 'a group');
     final leading = switch (n.kind) {
-      NotificationKind.milestoneAdded => Container(
+      NotificationKind.milestoneAdded ||
+      NotificationKind.milestoneUpcoming => Container(
         width: 40,
         height: 40,
         decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle),
