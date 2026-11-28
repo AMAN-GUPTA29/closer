@@ -16,7 +16,7 @@ These terms apply when you use Keeploom. By creating an account you agree to the
 - Only share photos you have the right to share, and think about the people in them.
 - Don't use Keeploom to harass anyone, or to share illegal, violent or sexual content involving minors, or content that breaks someone else's rights.
 - Anyone in a group can see what's shared there. Group owners can remove members.
-- You can report a photo someone else shared. We review reports, and we may remove the photo, suspend the account that shared it, or tell the police. We aim to respond within 24 hours. Don't send false reports on purpose.
+- You can report a photo, a moment or a person, and block anyone you share a group with. We review reports, and we may remove what was reported, suspend the account responsible, or tell the police. We aim to respond within 24 hours. Don't send false reports on purpose.
 - To keep Keeploom fair for everyone, there are limits on how many photos one account can upload in a day how many groups it can create (10) and how many it can be in (30).
 
 ## Basic and Keeploom Memories

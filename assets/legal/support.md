@@ -17,6 +17,8 @@ Answers to common questions. If you can't find what you need, contact us at the 
 ## Safety
 
 - **How do I report a photo?** Open it, tap the options button and choose Report photo, then pick a reason. It's hidden for you straight away and sent to the Keeploom team, who aim to review it within 24 hours. The person who shared it isn't told who reported it.
+- **How do I report a person or a moment?** For a person (their name, profile photo or how they behave), open the group's Members list, tap ⋯ next to them and choose Report. For a moment, open it and choose Report this moment.
+- **How do I block someone?** Members list → ⋯ next to them → Block. You won't see each other's photos or moments in any group, won't get notifications about each other, and can't join a group with each other's invitations. They aren't told. In a couple group, blocking also means leaving it. Unblock any time in Settings → Blocked people.
 - **Is someone in danger?** Contact your local police or emergency number first. In India, call 112.
 
 ## Keeploom Memories

@@ -219,6 +219,20 @@ class GroupMember {
   bool get isOwner => role == MemberRole.owner;
 }
 
+/// Someone the user blocked (from `my_blocks()`).
+@immutable
+class BlockedPerson {
+  const BlockedPerson({required this.userId, required this.displayName});
+
+  factory BlockedPerson.fromJson(Map<String, dynamic> json) => BlockedPerson(
+    userId: json['user_id'] as String,
+    displayName: json['display_name'] as String? ?? 'Someone',
+  );
+
+  final String userId;
+  final String displayName;
+}
+
 /// Parses a `date` column ("2024-04-12") as a local calendar date.
 DateTime parseDate(String value) {
   final p = value.split('-').map(int.parse).toList();

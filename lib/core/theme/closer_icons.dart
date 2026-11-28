@@ -43,6 +43,7 @@ abstract final class CloserIcons {
   static const IconData pinFilled = Icons.push_pin_rounded;
   static const IconData clock = LucideIcons.clock;
   static const IconData report = LucideIcons.flag;
+  static const IconData block = LucideIcons.ban;
 
   // Form
   static const IconData email = LucideIcons.mail;

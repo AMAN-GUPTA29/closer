@@ -5,6 +5,9 @@ import '../../../core/models/group_type.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/auth_models.dart';
 import '../../invitations/domain/invitation_models.dart';
+import '../../journal/application/content_providers.dart';
+import '../../photos/application/photo_providers.dart';
+import '../../photos/domain/photo_models.dart';
 import '../data/groups_repository.dart';
 import '../data/in_memory_groups_repository.dart';
 import '../domain/group_models.dart';
@@ -53,6 +56,10 @@ final invitationsProvider = FutureProvider.autoDispose
     .family<List<Invitation>, String>(
       (ref, id) => ref.watch(groupsBackendProvider).invitations(id),
     );
+
+final myBlocksProvider = FutureProvider.autoDispose<List<BlockedPerson>>(
+  (ref) => ref.watch(groupsBackendProvider).myBlocks(),
+);
 
 /// Mutations. Each refreshes the providers whose data it changed.
 final groupActionsProvider = Provider<GroupActions>(GroupActions.new);
@@ -145,6 +152,36 @@ class GroupActions {
     await _backend.revoke(invitationId);
     _ref.invalidate(invitationsProvider(groupId));
   }
+
+  /// Blocking changes what is visible in every shared group.
+  void _refreshAll() {
+    _ref
+      ..invalidate(myBlocksProvider)
+      ..invalidate(myGroupsProvider)
+      ..invalidate(groupPhotosProvider)
+      ..invalidate(pinnedPhotosProvider)
+      ..invalidate(journalProvider)
+      ..invalidate(milestonesProvider)
+      ..invalidate(notificationsProvider);
+  }
+
+  Future<void> block(String userId) async {
+    await _backend.block(userId);
+    _refreshAll();
+  }
+
+  Future<void> unblock(String userId) async {
+    await _backend.unblock(userId);
+    _refreshAll();
+  }
+
+  Future<void> reportMember(
+    String userId,
+    String groupId,
+    ReportReason reason, {
+    String? milestoneId,
+  }) =>
+      _backend.reportMember(userId, groupId, reason, milestoneId: milestoneId);
 
   Future<InvitePreview> previewInvitation(String secret) =>
       _backend.preview(secret);

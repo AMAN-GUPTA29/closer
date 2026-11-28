@@ -42,6 +42,8 @@ String backendMessage(String key) => switch (key) {
   'report_limit' =>
     'You’ve sent a lot of reports today. Please try again tomorrow.',
   'invalid_report' => 'Choose a reason for the report.',
+  'report_self' => 'You can’t report yourself.',
+  'invalid_block' => 'That person can’t be blocked.',
   'invalid_cover_photo' => 'Choose a photo from this group.',
   'invalid_milestone' => 'This moment can’t be moved to another group.',
   'invalid_avatar' => 'That profile photo couldn’t be saved. Please try again.',
