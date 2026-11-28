@@ -85,6 +85,11 @@ class _AddMemoryScreenState extends ConsumerState<AddMemoryScreen> {
     if (source != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _pick(source));
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final recovered = ref.read(recoveredPhotoProvider.notifier).take();
+      if (recovered != null) _add(recovered);
+    });
   }
 
   @override
@@ -147,6 +152,11 @@ class _AddMemoryScreenState extends ConsumerState<AddMemoryScreen> {
       return;
     }
     if (raw == null || !mounted) return;
+    await _add(raw);
+  }
+
+  Future<void> _add(Uint8List raw) async {
+    if (_picks.length >= maxPhotosPerShare) return;
     final pick = _Pick(raw);
     setState(() => _picks.add(pick));
     try {

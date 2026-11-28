@@ -1,4 +1,5 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,17 @@ Future<void> main() async {
       systemNavigationBarColor: Colors.transparent,
     ),
   );
+  // The bundled fonts are under the SIL Open Font License.
+  LicenseRegistry.addLicense(() async* {
+    for (final (name, file) in [
+      ('Plus Jakarta Sans', 'OFL-PlusJakartaSans.txt'),
+      ('Fraunces', 'Fraunces-OFL.txt'),
+    ]) {
+      yield LicenseEntryWithLineBreaks([
+        name,
+      ], await rootBundle.loadString('assets/fonts/$file'));
+    }
+  });
   final config = AppConfig.fromEnvironment();
   // Read before the first frame so the chosen theme never flashes.
   final prefs = await SharedPreferences.getInstance();

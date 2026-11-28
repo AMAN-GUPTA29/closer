@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -45,6 +46,38 @@ final photoPickerProvider = Provider<PhotoPicker>((ref) {
     return file?.readAsBytes();
   };
 });
+
+/// Android may stop the app while the camera is open; the photo taken then
+/// arrives on the next start. Null when there is nothing to recover.
+typedef LostPhotoRecovery = Future<Uint8List?> Function();
+
+final lostPhotoRecoveryProvider = Provider<LostPhotoRecovery>((ref) {
+  return () async {
+    if (!Platform.isAndroid) return null;
+    final lost = await ImagePicker().retrieveLostData();
+    final file = lost.isEmpty ? null : lost.file;
+    return file?.readAsBytes();
+  };
+});
+
+/// A recovered camera photo waiting for the share screen to pick it up.
+final recoveredPhotoProvider = NotifierProvider<RecoveredPhoto, Uint8List?>(
+  RecoveredPhoto.new,
+);
+
+class RecoveredPhoto extends Notifier<Uint8List?> {
+  @override
+  Uint8List? build() => null;
+
+  void set(Uint8List bytes) => state = bytes;
+
+  /// Hands the photo over once.
+  Uint8List? take() {
+    final bytes = state;
+    state = null;
+    return bytes;
+  }
+}
 
 /// Resolved image for a photo variant (signed URL + disk cache in Supabase).
 final photoImageProvider = FutureProvider.autoDispose

@@ -4,6 +4,7 @@ enum NotificationKind {
   photoAdded('photo_added'),
   memberJoined('member_joined'),
   milestoneAdded('milestone_added'),
+  milestoneUpcoming('milestone_upcoming'),
   unknown('');
 
   const NotificationKind(this.dbValue);
@@ -75,6 +76,10 @@ class AppNotification {
         milestoneTitle == null
             ? '$who added a new milestone in $groupName'
             : '$who added “$milestoneTitle” in $groupName',
+      NotificationKind.milestoneUpcoming =>
+        milestoneTitle == null
+            ? 'A special moment in $groupName is tomorrow'
+            : '“$milestoneTitle” in $groupName is tomorrow',
       NotificationKind.unknown => 'New activity in $groupName',
     };
   }

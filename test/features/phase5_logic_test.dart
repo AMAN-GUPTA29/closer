@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:closer/core/models/group_type.dart';
 import 'package:closer/features/groups/domain/group_models.dart';
 import 'package:closer/features/invitations/application/invite_links.dart';
+import 'package:closer/features/notifications/domain/notification_models.dart';
 import 'package:closer/features/notifications/push/push_service.dart';
 import 'package:closer/features/purchases/purchases.dart';
 import 'package:closer/features/purchases/revenuecat_purchase_service.dart';
@@ -87,6 +88,18 @@ RevenueCatPurchaseService service(FakeGateway g, FakeVerifier v) =>
     );
 
 void main() {
+  test('moment reminders read as reminders, not "New activity"', () {
+    final n = AppNotification.fromJson({
+      'id': 1,
+      'group_id': 'g',
+      'kind': 'milestone_upcoming',
+      'created_at': '2026-11-28T09:00:00Z',
+      'milestone': {'title': 'Anniversary'},
+    });
+    expect(n.kind, NotificationKind.milestoneUpcoming);
+    expect(n.message('Us'), '“Anniversary” in Us is tomorrow');
+  });
+
   group('WidgetSync', () {
     late FakeWidgetPlatform platform;
     late WidgetSync sync;

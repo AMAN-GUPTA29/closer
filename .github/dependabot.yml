@@ -6,6 +6,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Pinned by the Flutter SDK: a newer version only leaves pubspec.lock
+    # out of date, because `flutter pub get` writes the SDK's version back.
+    ignore:
+      - dependency-name: test_api
+      - dependency-name: matcher
+      - dependency-name: meta
+      - dependency-name: vector_math
     groups:
       minor-and-patch:
         update-types: [minor, patch]

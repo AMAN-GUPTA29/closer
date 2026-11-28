@@ -116,6 +116,7 @@ class FirebasePushService implements PushService {
   final _subs = <StreamSubscription<Object?>>[];
   String? _token;
   bool _started = false;
+  bool _asked = false;
 
   /// Set once this phone has a push token, so sign-out deletes it even when
   /// the app was restarted in between (the token outlives the session).
@@ -134,8 +135,23 @@ class FirebasePushService implements PushService {
     try {
       await ensureFirebase();
       final messaging = FirebaseMessaging.instance;
-      final settings = await messaging.requestPermission();
-      if (settings.authorizationStatus == AuthorizationStatus.denied) return;
+      // Ask once per launch; later retries only check, so nobody is nagged.
+      final settings = _asked
+          ? await messaging.getNotificationSettings()
+          : await messaging.requestPermission();
+      _asked = true;
+      if (settings.authorizationStatus == AuthorizationStatus.denied ||
+          settings.authorizationStatus == AuthorizationStatus.notDetermined) {
+        // Allowed later in Settings: start() runs again when the app resumes.
+        _started = false;
+        return;
+      }
+      if (Platform.isIOS) {
+        // FCM needs the APNs token first, which can take a moment on launch.
+        for (var i = 0; i < 10 && await messaging.getAPNSToken() == null; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        }
+      }
 
       final platform = Platform.isIOS ? 'ios' : 'android';
       Future<void> register(String token) async {

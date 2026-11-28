@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
@@ -90,6 +91,11 @@ class _AppSyncState extends ConsumerState<AppSync> with WidgetsBindingObserver {
       ref
         ..invalidate(myGroupsProvider)
         ..invalidate(notificationsProvider);
+      // Picks up notifications allowed in Settings, or a token that wasn't
+      // ready at launch. Does nothing when push is already running.
+      if (ref.read(authControllerProvider) is SignedIn) {
+        unawaited(ref.read(pushServiceProvider).start());
+      }
     }
   }
 
@@ -114,6 +120,7 @@ class _AppSyncState extends ConsumerState<AppSync> with WidgetsBindingObserver {
       unawaited(ref.read(pushServiceProvider).stop());
       unawaited(ref.read(realtimeFeedProvider).stop());
       unawaited(_guard(() => ref.read(widgetSyncProvider).clear()));
+      unawaited(_guard(_clearPhotoCache));
       return;
     }
     _activeUser = userId;
@@ -128,6 +135,20 @@ class _AppSyncState extends ConsumerState<AppSync> with WidgetsBindingObserver {
         }),
       );
     if (status is SignedIn) unawaited(push.start());
+    if (status is SignedIn) unawaited(_recoverLostPhoto());
+  }
+
+  /// A photo taken just before Android stopped the app goes straight back
+  /// into the share screen.
+  Future<void> _recoverLostPhoto() async {
+    try {
+      final bytes = await ref.read(lostPhotoRecoveryProvider)();
+      if (bytes == null || bytes.isEmpty || !mounted) return;
+      ref.read(recoveredPhotoProvider.notifier).set(bytes);
+      ref.read(routerProvider).push(Routes.share);
+    } catch (_) {
+      // Nothing to recover.
+    }
   }
 
   /// Shows a new notification as an in-app banner. Driven by realtime, so it
@@ -197,6 +218,14 @@ class _AppSyncState extends ConsumerState<AppSync> with WidgetsBindingObserver {
         ..invalidate(journalProvider(groupId))
         ..invalidate(milestonesProvider(groupId));
     }
+  }
+
+  /// Photos and avatars cached on this phone belong to the signed-in user.
+  static Future<void> _clearPhotoCache() async {
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
+    await DefaultCacheManager().emptyCache();
   }
 
   Future<void> _syncWidgets(List<Group> groups) async {
