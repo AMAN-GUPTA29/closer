@@ -42,7 +42,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_riverpod: ^3.5.0
-  flutter_svg: ^2.4.0
+  flutter_svg: ^2.5.1
   go_router: ^18.1.4
   home_widget: ^0.10.0
   image_picker: ^1.2.4
