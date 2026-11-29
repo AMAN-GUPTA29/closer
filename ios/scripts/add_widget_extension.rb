@@ -52,7 +52,7 @@ widget.build_configurations.each do |config|
   s['CODE_SIGN_ENTITLEMENTS'] = 'CloserWidget/CloserWidget.entitlements'
   s['IPHONEOS_DEPLOYMENT_TARGET'] = '17.0'
   s['SWIFT_VERSION'] = '5.0'
-  s['TARGETED_DEVICE_FAMILY'] = '1,2'
+  s['TARGETED_DEVICE_FAMILY'] = '1'
   s['SKIP_INSTALL'] = 'YES'
   s['GENERATE_INFOPLIST_FILE'] = 'NO'
   s['LD_RUNPATH_SEARCH_PATHS'] = '$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks'

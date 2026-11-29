@@ -107,7 +107,7 @@ class SupabaseDeviceRegistry implements DeviceRegistry {
 
 /// Firebase Cloud Messaging (Android directly, iOS through APNs).
 class FirebasePushService implements PushService {
-  FirebasePushService(this._registry, {this.appVersion = '1.0.0'});
+  FirebasePushService(this._registry, {required this.appVersion});
 
   final DeviceRegistry _registry;
   final String appVersion;
@@ -160,9 +160,15 @@ class FirebasePushService implements PushService {
         await _registry.register(token, platform, appVersion);
       }
 
+      // firebase_messaging 17 deprecates FCM tokens in favour of
+      // register()/onRegistered, which yield a Firebase Installation ID. The
+      // dispatch-push function sends to FCM tokens, so keep these until it
+      // can send to installation IDs (ISSUES E14).
+      // ignore: deprecated_member_use
       final token = await messaging.getToken();
       if (token != null) await register(token);
       _subs
+        // ignore: deprecated_member_use
         ..add(messaging.onTokenRefresh.listen(register))
         ..add(
           FirebaseMessaging.onMessage.listen(
@@ -204,6 +210,8 @@ class FirebasePushService implements PushService {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool(_tokenKey) ?? false) {
         await ensureFirebase();
+        // See getToken above.
+        // ignore: deprecated_member_use
         await FirebaseMessaging.instance.deleteToken();
         await prefs.remove(_tokenKey);
       }

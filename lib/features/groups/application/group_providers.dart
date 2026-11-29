@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../core/models/group_type.dart';
@@ -193,6 +194,66 @@ class GroupActions {
   }
 }
 
+/// Where a pending invitation is kept on the device, so it survives the app
+/// restarting during sign-up and email confirmation.
+abstract interface class PendingInviteStore {
+  String? read();
+  Future<void> write(String? secret);
+}
+
+/// Device preferences (the real app; set up in `main.dart`). An invitation
+/// older than 7 days is dropped: the server would refuse most of them anyway.
+class PrefsPendingInviteStore implements PendingInviteStore {
+  PrefsPendingInviteStore(this._prefs, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+
+  static const key = 'keeploom.pendingInvite';
+  static const _savedAtKey = 'keeploom.pendingInviteSavedAt';
+  static const maxAge = Duration(days: 7);
+
+  final SharedPreferences _prefs;
+  final DateTime Function() _clock;
+
+  @override
+  String? read() {
+    final secret = _prefs.getString(key);
+    final savedAt = _prefs.getInt(_savedAtKey);
+    if (secret == null || savedAt == null) return null;
+    final age = _clock().difference(
+      DateTime.fromMillisecondsSinceEpoch(savedAt),
+    );
+    return age > maxAge || age.isNegative ? null : secret;
+  }
+
+  @override
+  Future<void> write(String? secret) async {
+    if (secret == null) {
+      await _prefs.remove(key);
+      await _prefs.remove(_savedAtKey);
+    } else {
+      await _prefs.setString(key, secret);
+      await _prefs.setInt(_savedAtKey, _clock().millisecondsSinceEpoch);
+    }
+  }
+}
+
+/// Tests and Preview mode.
+class MemoryPendingInviteStore implements PendingInviteStore {
+  MemoryPendingInviteStore([this.value]);
+
+  String? value;
+
+  @override
+  String? read() => value;
+
+  @override
+  Future<void> write(String? secret) async => value = secret;
+}
+
+final pendingInviteStoreProvider = Provider<PendingInviteStore>(
+  (ref) => MemoryPendingInviteStore(),
+);
+
 /// An invitation secret received through a deep link, kept until the user
 /// is signed in and the Join screen consumes it.
 final pendingInviteProvider = NotifierProvider<PendingInvite, String?>(
@@ -201,9 +262,15 @@ final pendingInviteProvider = NotifierProvider<PendingInvite, String?>(
 
 class PendingInvite extends Notifier<String?> {
   @override
-  String? build() => null;
+  String? build() => ref.read(pendingInviteStoreProvider).read();
 
-  void set(String secret) => state = secret;
+  void set(String secret) {
+    state = secret;
+    ref.read(pendingInviteStoreProvider).write(secret);
+  }
 
-  void clear() => state = null;
+  void clear() {
+    state = null;
+    ref.read(pendingInviteStoreProvider).write(null);
+  }
 }

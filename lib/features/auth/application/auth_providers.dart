@@ -5,8 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../core/config/app_config.dart';
+import '../../../core/errors/app_failure.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_models.dart';
+
+/// The installed version, e.g. `1.0.0+1` (read in `main.dart`).
+final appVersionProvider = Provider<String>((ref) => '0.0.0');
 
 final appConfigProvider = Provider<AppConfig>(
   (ref) => AppConfig.fromEnvironment(),
@@ -46,6 +50,21 @@ class SignOutHooks {
 
 final signOutHooksProvider = Provider<SignOutHooks>((ref) => SignOutHooks());
 
+/// A one-off message about sign-in (e.g. an expired email link), shown as a
+/// snackbar by [AuthNoticeListener].
+final authNoticeProvider = NotifierProvider<AuthNotice, String?>(
+  AuthNotice.new,
+);
+
+class AuthNotice extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void show(String message) => state = message;
+
+  void clear() => state = null;
+}
+
 final authControllerProvider = NotifierProvider<AuthController, AuthStatus>(
   AuthController.new,
 );
@@ -54,7 +73,7 @@ class AuthController extends Notifier<AuthStatus> {
   @override
   AuthStatus build() {
     final repo = ref.watch(authRepositoryProvider);
-    final sub = repo.events.listen(_onEvent);
+    final sub = repo.events.listen(_onEvent, onError: _onError);
     ref.onDispose(sub.cancel);
     final user = repo.currentUser;
     return user == null ? const SignedOut() : SignedIn(user);
@@ -62,16 +81,30 @@ class AuthController extends Notifier<AuthStatus> {
 
   void _onEvent(AuthEvent event) {
     final user = event.user;
+    final AuthStatus next;
     if (user == null) {
-      state = const SignedOut();
+      next = const SignedOut();
     } else if (event.isPasswordRecovery) {
-      state = PasswordRecovery(user);
+      next = PasswordRecovery(user);
     } else if (state is PasswordRecovery) {
       // Stay in recovery until the new password is saved.
-      state = PasswordRecovery(user);
+      next = PasswordRecovery(user);
     } else {
-      state = SignedIn(user);
+      next = SignedIn(user);
     }
+    // Token refreshes repeat the same user: nothing to rebuild.
+    if (next != state) state = next;
+  }
+
+  /// A broken or expired email link. The user stays as they were.
+  void _onError(Object error) {
+    ref
+        .read(authNoticeProvider.notifier)
+        .show(
+          error is AppFailure
+              ? error.message
+              : 'That link didn’t work. Request a new one.',
+        );
   }
 
   void enterPreview() {

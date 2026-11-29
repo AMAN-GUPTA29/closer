@@ -66,6 +66,9 @@ class FakeAuthRepository implements AuthRepository {
     _events.add(event);
   }
 
+  /// What Supabase does when an opened email link is broken or expired.
+  void emitError(Object error) => _events.addError(error);
+
   Future<void> dispose() => _events.close();
 
   Future<void> _maybeFail() async {

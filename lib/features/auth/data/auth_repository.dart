@@ -83,12 +83,18 @@ class SupabaseAuthRepository implements AuthRepository {
   AuthUser? get currentUser => _map(_auth.currentUser);
 
   @override
-  Stream<AuthEvent> get events => _auth.onAuthStateChange.map(
-    (state) => AuthEvent(
-      user: _map(state.session?.user),
-      isPasswordRecovery: state.event == sb.AuthChangeEvent.passwordRecovery,
-    ),
-  );
+  Stream<AuthEvent> get events => _auth.onAuthStateChange
+      .map(
+        (state) => AuthEvent(
+          user: _map(state.session?.user),
+          isPasswordRecovery:
+              state.event == sb.AuthChangeEvent.passwordRecovery,
+        ),
+      )
+      .handleError(
+        (Object e) => throw authLinkFailure(e),
+        test: (e) => e is! AppFailure,
+      );
 
   @override
   Future<SignUpResult> signUp({
@@ -164,7 +170,13 @@ class SupabaseAuthRepository implements AuthRepository {
 
   AuthUser? _map(sb.User? user) {
     if (user == null) return null;
-    final name = user.userMetadata?['display_name'];
+    // Email sign-up sets display_name; Google and Apple send full_name/name.
+    final meta = user.userMetadata;
+    final name = [
+      meta?['display_name'],
+      meta?['full_name'],
+      meta?['name'],
+    ].firstWhere((v) => v is String && v.trim().isNotEmpty, orElse: () => null);
     return AuthUser(
       id: user.id,
       email: user.email ?? '',
@@ -190,6 +202,27 @@ class SupabaseAuthRepository implements AuthRepository {
       throw const UnexpectedFailure();
     }
   }
+}
+
+/// An error from an email link that was opened (expired, already used or
+/// broken). Supabase reports these on the auth stream.
+AppFailure authLinkFailure(Object error) {
+  if (error is sb.AuthException) {
+    final code = error.code ?? error.statusCode;
+    if (code == 'otp_expired' || code == 'access_denied') {
+      return const AuthFailure(
+        'That link has expired or was already used. Request a new one.',
+        code: 'otp_expired',
+      );
+    }
+    if (code != null && code.isNotEmpty) {
+      final mapped = authFailureFromCode(code);
+      if (mapped.message != authFailureFromCode(null).message) return mapped;
+    }
+  }
+  return const AuthFailure(
+    'That link didn’t work. Request a new one and open it on this phone.',
+  );
 }
 
 /// Maps Supabase Auth error codes to friendly messages. Kept pure for tests.

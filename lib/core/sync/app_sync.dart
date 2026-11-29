@@ -26,6 +26,7 @@ final pushServiceProvider = Provider<PushService>((ref) {
   }
   return FirebasePushService(
     SupabaseDeviceRegistry(sb.Supabase.instance.client),
+    appVersion: ref.watch(appVersionProvider),
   );
 });
 

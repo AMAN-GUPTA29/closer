@@ -54,15 +54,30 @@ class SignedOut extends AuthStatus {
   const SignedOut();
 }
 
+// Equal when the user is unchanged, so an hourly token refresh does not
+// rebuild everything that depends on who is signed in.
 class SignedIn extends AuthStatus {
   const SignedIn(this.user);
   final AuthUser user;
+
+  @override
+  bool operator ==(Object other) => other is SignedIn && other.user == user;
+
+  @override
+  int get hashCode => Object.hash(SignedIn, user);
 }
 
 /// The user followed a reset link and is signed in only to set a password.
 class PasswordRecovery extends AuthStatus {
   const PasswordRecovery(this.user);
   final AuthUser user;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PasswordRecovery && other.user == user;
+
+  @override
+  int get hashCode => Object.hash(PasswordRecovery, user);
 }
 
 /// Debug-only exploration of the UI when no backend is configured.
