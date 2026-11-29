@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/sync/content_refresh.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/models/group_type.dart';
 import '../../../core/routing/routes.dart';
@@ -40,7 +41,11 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(myGroupsProvider.future),
+          onRefresh: () {
+            // Members, photos and counts too, not only the list.
+            refreshAllContent(ref.invalidate);
+            return ref.refresh(myGroupsProvider.future);
+          },
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
@@ -367,7 +372,9 @@ class _RecentMoments extends ConsumerWidget {
     ].take(4).toList();
     void openJournal() => StatefulNavigationShell.of(context).goBranch(1);
     final now = DateTime.now();
-    String day(DateTime t) {
+    // Photo times come from the server in UTC; label them by the local day.
+    String day(DateTime utc) {
+      final t = utc.toLocal();
       final d = DateTime(t.year, t.month, t.day);
       final today = DateTime(now.year, now.month, now.day);
       if (d == today) return 'Today';

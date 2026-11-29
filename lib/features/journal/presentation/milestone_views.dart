@@ -195,49 +195,50 @@ Future<void> showMilestoneSheet(
                   }
                 },
               ),
-            ] else ...[
+            ] else
               Text(
                 'Only the person who added this moment or the group owner '
                 'can change it.',
                 style: sheet.text.bodySmall,
               ),
-              if (m.createdBy != null && m.createdBy != myId) ...[
-                const SizedBox(height: CloserSpacing.sm),
-                CloserButton.ghost(
-                  label: 'Report this moment',
-                  icon: const Icon(CloserIcons.report),
-                  expand: true,
-                  onPressed: () async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    final reason = await showReportSheet(
-                      sheet,
-                      title: 'Report this moment',
-                      message:
-                          'The Keeploom team will review it. The person who '
-                          'added it won’t be told who reported it.',
+            // Anyone, the group owner too, can report a moment someone else
+            // added.
+            if (m.createdBy != null && m.createdBy != myId) ...[
+              const SizedBox(height: CloserSpacing.sm),
+              CloserButton.ghost(
+                label: 'Report this moment',
+                icon: const Icon(CloserIcons.report),
+                expand: true,
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  final reason = await showReportSheet(
+                    sheet,
+                    title: 'Report this moment',
+                    message:
+                        'The Keeploom team will review it. The person who '
+                        'added it won’t be told who reported it.',
+                  );
+                  if (reason == null) return;
+                  try {
+                    await ref
+                        .read(groupActionsProvider)
+                        .reportMember(
+                          m.createdBy!,
+                          group.id,
+                          reason,
+                          milestoneId: m.id,
+                        );
+                    if (sheet.mounted) Navigator.of(sheet).pop();
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text('Reported. Thanks for telling us.'),
+                      ),
                     );
-                    if (reason == null) return;
-                    try {
-                      await ref
-                          .read(groupActionsProvider)
-                          .reportMember(
-                            m.createdBy!,
-                            group.id,
-                            reason,
-                            milestoneId: m.id,
-                          );
-                      if (sheet.mounted) Navigator.of(sheet).pop();
-                      messenger.showSnackBar(
-                        const SnackBar(
-                          content: Text('Reported. Thanks for telling us.'),
-                        ),
-                      );
-                    } catch (e) {
-                      if (context.mounted) showFailure(context, e);
-                    }
-                  },
-                ),
-              ],
+                  } catch (e) {
+                    if (context.mounted) showFailure(context, e);
+                  }
+                },
+              ),
             ],
           ],
         ),

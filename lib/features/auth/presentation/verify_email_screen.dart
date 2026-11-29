@@ -82,7 +82,16 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
         if (mounted) setState(() => _error = f.message);
       }
     } else {
-      context.go(Routes.signIn);
+      // Signing up without a session: sign in once, with the email kept.
+      final email = _email;
+      context.go(
+        email == null || email.isEmpty
+            ? Routes.signIn
+            : Uri(
+                path: Routes.signIn,
+                queryParameters: {'email': email},
+              ).toString(),
+      );
     }
   }
 

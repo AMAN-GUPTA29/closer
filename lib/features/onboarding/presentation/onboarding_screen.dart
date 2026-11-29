@@ -61,6 +61,8 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
+  /// Gap, dots, "Get started" and the sign-in link at 100% text size.
+  static const _footerHeight = 176.0;
   final _controller = PageController();
   int _page = 0;
 
@@ -97,13 +99,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SizedBox(
-                      // Fills the screen above the dots; grows with the
-                      // user's text size (the page then scrolls).
+                      // Fills the screen above the dots and buttons, whose
+                      // height grows with the text size. The photos shrink
+                      // first; only very large text makes the page scroll.
                       height: math.max(
-                        620 * scale,
+                        440 * scale,
                         MediaQuery.sizeOf(context).height -
                             MediaQuery.paddingOf(context).vertical -
-                            170,
+                            _footerHeight * scale,
                       ),
                       child: PageView.builder(
                         clipBehavior: Clip.none,
@@ -114,6 +117,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                     ),
                     const Spacer(),
+                    const SizedBox(height: CloserSpacing.md),
                     _Dots(count: _pages.length, index: _page),
                     const SizedBox(height: CloserSpacing.lg),
                     Padding(

@@ -229,9 +229,24 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ],
+          const SizedBox(height: CloserSpacing.xl),
+          // Testers quote this when they report a problem.
+          Text(
+            _versionLabel(ref.watch(appVersionProvider)),
+            textAlign: TextAlign.center,
+            style: context.text.bodySmall?.copyWith(color: c.textSecondary),
+          ),
         ],
       ),
     );
+  }
+
+  /// "1.0.0+4001" → "Keeploom 1.0.0 (4001)".
+  static String _versionLabel(String version) {
+    final parts = version.split('+');
+    return parts.length == 2
+        ? 'Keeploom ${parts[0]} (${parts[1]})'
+        : 'Keeploom $version';
   }
 }
 

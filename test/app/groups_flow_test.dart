@@ -54,6 +54,32 @@ void main() {
     return inv;
   }
 
+  testWidgets('removed while away: coming back shows it', (tester) async {
+    await someoneInvitesUs(type: GroupType.friends, name: 'Crew');
+    groups.currentUserId = 'emma';
+    final crew = (await groups.myGroups()).single.id;
+    groups.addMember(crew, testUser.id, 'Alex');
+    groups.currentUserId = testUser.id;
+
+    await pumpCloserApp(tester, repository: auth, groups: groups);
+    await tester.tap(find.text('Crew').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(GroupHomeScreen), findsOneWidget);
+
+    // Emma removes us while the app is in the background.
+    groups.currentUserId = 'emma';
+    await groups.removeMember(crew, testUser.id);
+    groups.currentUserId = testUser.id;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(find.text('You’re no longer in this group'), findsOneWidget);
+    await tapButton(tester, 'Back to home');
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('Crew'), findsNothing);
+  });
+
   testWidgets('create a couple group, then invite with a code', (tester) async {
     await pumpCloserApp(tester, repository: auth, groups: groups);
     expect(find.byType(HomeScreen), findsOneWidget);
@@ -146,7 +172,7 @@ void main() {
     expect(find.text('182 days together'), findsOneWidget);
     expect(find.text('Photos are only visible once you join.'), findsOneWidget);
 
-    await tapButton(tester, 'Join Group');
+    await tapButton(tester, 'Join group');
     expect(find.byType(GroupHomeScreen), findsOneWidget);
     expect(find.text('182'), findsOneWidget);
     expect(find.text('days together'), findsOneWidget);
@@ -186,7 +212,7 @@ void main() {
     await tester.tap(find.byTooltip('Check code'));
     await tester.pumpAndSettle();
     expect(find.textContaining('already has two people'), findsOneWidget);
-    expect(find.text('Join Group'), findsNothing);
+    expect(find.text('Join group'), findsNothing);
 
     await tester.enterText(find.byType(TextFormField), expired.displayCode);
     await tester.tap(find.byTooltip('Check code'));
@@ -221,7 +247,7 @@ void main() {
     await tapButton(tester, 'Join with a code');
     await tapButton(tester, 'Paste invite link');
     expect(find.text('Our Family'), findsOneWidget);
-    expect(find.text('Join Group'), findsOneWidget);
+    expect(find.text('Join group'), findsOneWidget);
   });
 
   testWidgets('an invite link opens Join, even after signing in', (

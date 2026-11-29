@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/errors/app_failure.dart';
 import '../../../core/models/group_type.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/theme/closer_icons.dart';
@@ -41,11 +42,24 @@ class GroupHomeScreen extends ConsumerWidget {
                 ),
               ),
               Expanded(
-                child: AsyncBody(
-                  value: group,
-                  builder: (_) => const SizedBox.shrink(),
-                  onRetry: () => ref.invalidate(groupProvider(groupId)),
-                ),
+                // Removed, or the group was deleted, while it was open.
+                child: _notAMember(group.error)
+                    ? EmptyState(
+                        icon: CloserIcons.members,
+                        title: 'You’re no longer in this group',
+                        message:
+                            'You were removed, or the group was deleted. '
+                            'Its photos are no longer on this phone.',
+                        action: CloserButton(
+                          label: 'Back to home',
+                          onPressed: () => context.go(Routes.home),
+                        ),
+                      )
+                    : AsyncBody(
+                        value: group,
+                        builder: (_) => const SizedBox.shrink(),
+                        onRetry: () => ref.invalidate(groupProvider(groupId)),
+                      ),
               ),
             ],
           ),
@@ -54,6 +68,11 @@ class GroupHomeScreen extends ConsumerWidget {
     );
   }
 }
+
+/// The group is gone for this user: removed, left, or deleted.
+bool _notAMember(Object? error) =>
+    error is PermissionFailure ||
+    (error is BackendFailure && error.key == 'not_a_member');
 
 class _GroupHome extends ConsumerWidget {
   const _GroupHome({required this.group});
@@ -254,10 +273,12 @@ class _Header extends StatelessWidget {
             Row(
               children: [
                 if (memberNames.isNotEmpty) ...[
-                  AvatarStack(
-                    names: memberNames,
-                    images: memberImages,
-                    size: 30,
+                  ExcludeSemantics(
+                    child: AvatarStack(
+                      names: memberNames,
+                      images: memberImages,
+                      size: 30,
+                    ),
                   ),
                   const SizedBox(width: CloserSpacing.sm),
                 ],

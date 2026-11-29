@@ -12,7 +12,10 @@ import '../application/auth_providers.dart';
 import 'auth_widgets.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
-  const SignInScreen({super.key});
+  const SignInScreen({super.key, this.initialEmail});
+
+  /// Filled in when coming from the confirm-email screen.
+  final String? initialEmail;
 
   @override
   ConsumerState<SignInScreen> createState() => _SignInScreenState();
@@ -20,7 +23,7 @@ class SignInScreen extends ConsumerStatefulWidget {
 
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _form = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  late final _email = TextEditingController(text: widget.initialEmail);
   final _password = TextEditingController();
   bool _busy = false;
   String? _error;
@@ -118,7 +121,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         const SizedBox(height: CloserSpacing.xs),
         FormErrorText(_error),
         CloserButton(
-          label: 'Sign In',
+          label: 'Sign in',
           isLoading: _busy,
           onPressed: configured ? _submit : null,
         ),

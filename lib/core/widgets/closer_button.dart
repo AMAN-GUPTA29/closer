@@ -115,10 +115,14 @@ class CloserButton extends StatelessWidget {
       boxShadow: null,
     );
 
+    // Its own node with its own tap action, so it is never merged into the
+    // surrounding text (screen readers then couldn't find or press it).
     final button = Semantics(
+      container: true,
       button: true,
       enabled: _enabled,
       label: semanticLabel ?? label,
+      onTap: _enabled ? onPressed : null,
       excludeSemantics: true,
       child: AnimatedOpacity(
         duration: CloserMotion.of(context, CloserMotion.fast),
@@ -179,9 +183,11 @@ class CloserIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.closerColors;
     return Semantics(
+      container: true,
       button: true,
       enabled: onPressed != null,
       label: semanticLabel,
+      onTap: onPressed,
       excludeSemantics: true,
       child: Tooltip(
         message: semanticLabel,

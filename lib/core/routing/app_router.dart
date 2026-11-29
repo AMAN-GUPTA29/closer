@@ -79,7 +79,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.signIn,
-        builder: (context, state) => const SignInScreen(),
+        builder: (context, state) =>
+            SignInScreen(initialEmail: state.uri.queryParameters['email']),
       ),
       GoRoute(
         path: Routes.forgotPassword,

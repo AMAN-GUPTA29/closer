@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 23 November 2026
+Last updated: 30 November 2026
 
 Keeploom is a private place to share photos and moments with the people closest to you: a partner, friends or family. This policy explains what we collect, why, and the choices you have. We wrote it in plain language. If anything is unclear, contact us (see the end of this page).
 
