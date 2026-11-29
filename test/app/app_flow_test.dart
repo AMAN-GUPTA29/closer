@@ -29,9 +29,9 @@ void main() {
     expect(find.text('Welcome to Keeploom'), findsOneWidget);
 
     // The sign-up screen's own "Sign In" link.
-    await tester.ensureVisible(find.text('Sign In'));
+    await tester.ensureVisible(find.text('Sign in'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sign In'));
+    await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
     expect(find.byType(SignInScreen), findsOneWidget);
   });
@@ -51,7 +51,7 @@ void main() {
     await tester.tap(find.text('I already have an account'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(InkWell, 'Sign In').last);
+    await tester.tap(find.widgetWithText(InkWell, 'Sign in').last);
     await tester.pumpAndSettle();
     expect(find.text('Enter your email address.'), findsOneWidget);
     expect(find.text('Enter your password.'), findsOneWidget);
@@ -68,7 +68,7 @@ void main() {
       'alex@example.com',
     );
     await tester.enterText(find.byType(TextFormField).at(1), 'wrongpass1');
-    await tester.tap(find.widgetWithText(InkWell, 'Sign In').last);
+    await tester.tap(find.widgetWithText(InkWell, 'Sign in').last);
     await tester.pumpAndSettle();
     expect(find.text('That email and password do not match.'), findsOneWidget);
     expect(find.byType(SignInScreen), findsOneWidget);
@@ -86,7 +86,7 @@ void main() {
       'alex@example.com',
     );
     await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
-    await tester.tap(find.widgetWithText(InkWell, 'Sign In').last);
+    await tester.tap(find.widgetWithText(InkWell, 'Sign in').last);
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeScreen), findsOneWidget);
@@ -139,9 +139,9 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(1), '@Sam.Lee');
     await tester.enterText(find.byType(TextFormField).at(2), 'sam@example.com');
     await tester.enterText(find.byType(TextFormField).at(3), 'goodpass1');
-    await tester.ensureVisible(find.widgetWithText(InkWell, 'Sign Up'));
+    await tester.ensureVisible(find.widgetWithText(InkWell, 'Sign up'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(InkWell, 'Sign Up'));
+    await tester.tap(find.widgetWithText(InkWell, 'Sign up'));
     await tester.pumpAndSettle();
 
     expect(find.byType(VerifyEmailScreen), findsOneWidget);
@@ -154,6 +154,18 @@ void main() {
     expect(find.textContaining('Resend in'), findsOneWidget);
     // Let the cooldown timer finish so the test ends cleanly.
     await tester.pump(const Duration(seconds: 61));
+
+    // Confirmed in the email: sign in once, with the email kept.
+    await tester.tap(find.text('I’ve confirmed'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(find.byType(TextFormField).first)
+          .controller
+          ?.text,
+      'sam@example.com',
+    );
   });
 
   testWidgets('network failures are shown, not swallowed', (tester) async {
@@ -166,7 +178,7 @@ void main() {
       'alex@example.com',
     );
     await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
-    await tester.tap(find.widgetWithText(InkWell, 'Sign In').last);
+    await tester.tap(find.widgetWithText(InkWell, 'Sign in').last);
     await tester.pumpAndSettle();
     expect(find.textContaining('offline'), findsOneWidget);
   });

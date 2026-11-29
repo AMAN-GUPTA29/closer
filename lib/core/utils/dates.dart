@@ -51,11 +51,15 @@ String expiryLabel(DateTime? expiresAt, DateTime now) {
   if (expiresAt == null) return 'never expires';
   final diff = expiresAt.difference(now);
   if (diff.isNegative) return 'expired';
-  if (diff.inDays >= 1) {
-    return 'expires in ${diff.inDays} ${diff.inDays == 1 ? 'day' : 'days'}';
+  // Rounded, so a 7-day invite reads "7 days" right after it was made, not
+  // "6 days" a minute later.
+  if (diff.inHours >= 24) {
+    final days = (diff.inMinutes / Duration.minutesPerDay).round();
+    return 'expires in $days ${days == 1 ? 'day' : 'days'}';
   }
   if (diff.inHours >= 1) {
-    return 'expires in ${diff.inHours} ${diff.inHours == 1 ? 'hour' : 'hours'}';
+    final hours = (diff.inMinutes / 60).round();
+    return 'expires in $hours ${hours == 1 ? 'hour' : 'hours'}';
   }
   return 'expires in under an hour';
 }

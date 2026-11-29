@@ -62,6 +62,7 @@ class _AddMemoryScreenState extends ConsumerState<AddMemoryScreen> {
 
   /// Chosen groups, in the order they were ticked.
   final _groupIds = <String>[];
+  bool _autoPicked = false;
   DateTime? _takenAt;
   bool _pin = false;
   bool _moment = false;
@@ -294,6 +295,14 @@ class _AddMemoryScreenState extends ConsumerState<AddMemoryScreen> {
   }
 
   Widget _body(List<Group> groups) {
+    // With a single group there is nothing to choose: tick it once, and leave
+    // the user's own choice alone after that.
+    if (!_autoPicked) {
+      _autoPicked = true;
+      if (_groupIds.isEmpty && groups.length == 1) {
+        _groupIds.add(groups.single.id);
+      }
+    }
     final c = context.closerColors;
     final byId = {for (final g in groups) g.id: g};
     final selected = [

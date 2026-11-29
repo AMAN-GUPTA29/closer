@@ -112,7 +112,11 @@ struct Provider: AppIntentTimelineProvider {
 
     private func entry(for configuration: SelectGroupIntent) -> CloserEntry {
         guard SharedStore.signedIn else { return CloserEntry(date: .now, state: .signedOut) }
-        guard let id = configuration.group?.id else { return CloserEntry(date: .now, state: .unconfigured) }
+        // With only one group there is nothing to choose: show it.
+        let onlyGroup = SharedStore.groups().count == 1 ? SharedStore.groups().first?.id : nil
+        guard let id = configuration.group?.id ?? onlyGroup else {
+            return CloserEntry(date: .now, state: .unconfigured)
+        }
         // Missing snapshot = access revoked or group deleted: show nothing private.
         guard let snap = SharedStore.snapshot(id) else { return CloserEntry(date: .now, state: .unavailable) }
         let image = snap.imagePath.flatMap { UIImage(contentsOfFile: $0) }

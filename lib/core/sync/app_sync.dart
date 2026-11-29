@@ -17,6 +17,7 @@ import '../../features/photos/application/photo_providers.dart';
 import '../../features/widgets/widget_sync.dart';
 import '../routing/app_router.dart';
 import '../routing/routes.dart';
+import 'content_refresh.dart';
 import 'realtime_feed.dart';
 
 final pushServiceProvider = Provider<PushService>((ref) {
@@ -89,9 +90,9 @@ class _AppSyncState extends ConsumerState<AppSync> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _activeUser != null) {
-      ref
-        ..invalidate(myGroupsProvider)
-        ..invalidate(notificationsProvider);
+      // Realtime pauses in the background, so anything that changed while
+      // away (new photos, renames, being removed) is fetched again.
+      refreshAllContent(ref.invalidate);
       // Picks up notifications allowed in Settings, or a token that wasn't
       // ready at launch. Does nothing when push is already running.
       if (ref.read(authControllerProvider) is SignedIn) {
@@ -131,6 +132,11 @@ class _AppSyncState extends ConsumerState<AppSync> with WidgetsBindingObserver {
       ..add(push.opened.listen(_openGroup))
       ..add(
         ref.read(realtimeFeedProvider).start(userId).listen((c) {
+          // This user left or was removed: drop the group everywhere.
+          if (c.table == 'user_events') {
+            refreshAllContent(ref.invalidate);
+            return;
+          }
           _refresh(c.groupId, notify: c.table == 'notifications');
           if (c.table == 'notifications') unawaited(_announce(c.rowId));
         }),
@@ -212,13 +218,7 @@ class _AppSyncState extends ConsumerState<AppSync> with WidgetsBindingObserver {
     ref.invalidate(myGroupsProvider);
     ref.invalidate(journalProvider(null));
     if (notify) ref.invalidate(notificationsProvider);
-    if (groupId != null) {
-      ref
-        ..invalidate(groupProvider(groupId))
-        ..invalidate(groupPhotosProvider(groupId))
-        ..invalidate(journalProvider(groupId))
-        ..invalidate(milestonesProvider(groupId));
-    }
+    if (groupId != null) refreshGroupContent(ref.invalidate, groupId);
   }
 
   /// Photos and avatars cached on this phone belong to the signed-in user.

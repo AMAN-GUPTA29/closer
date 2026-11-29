@@ -35,13 +35,18 @@ export interface DispatchDeps {
  * Builds the visible text. Never includes captions, photo content or
  * descriptions — only who did what in which group.
  */
-export function buildMessage(job: PushJob): PushMessage {
+export function buildMessage(job: PushJob, count = 1): PushMessage {
   const who = job.actor_name ?? "Someone";
   const group = job.group_name;
   const [title, body] = (() => {
     switch (job.kind) {
       case "photo_added":
-        return [group, `${who} shared a new photo`];
+        return [
+          group,
+          count > 1
+            ? `${who} shared ${count} new photos`
+            : `${who} shared a new photo`,
+        ];
       case "member_joined":
         return [group, `${who} joined the group`];
       case "milestone_added":
@@ -93,13 +98,22 @@ export async function runDispatch(
     retried: 0,
     invalidTokens: 0,
   };
-  for (const job of jobs) {
+  for (const batch of coalesce(jobs)) {
+    const job = batch[0];
+    const complete = async (
+      outcome: "sent" | "skipped" | "retry" | "failed",
+      invalid: string[],
+    ) => {
+      for (const j of batch) {
+        await deps.complete(j.notification_id, outcome, invalid);
+      }
+    };
     if (!job.push_enabled || job.tokens.length === 0) {
-      await deps.complete(job.notification_id, "skipped", []);
-      result.skipped++;
+      await complete("skipped", []);
+      result.skipped += batch.length;
       continue;
     }
-    const message = buildMessage(job);
+    const message = buildMessage(job, batch.length);
     const invalid: string[] = [];
     let delivered = false;
     let transient = false;
@@ -116,16 +130,42 @@ export async function runDispatch(
     }
     result.invalidTokens += invalid.length;
     if (delivered) {
-      await deps.complete(job.notification_id, "sent", invalid);
-      result.sent++;
+      await complete("sent", invalid);
+      result.sent += batch.length;
     } else if (transient) {
-      await deps.complete(job.notification_id, "retry", invalid);
-      result.retried++;
+      await complete("retry", invalid);
+      result.retried += batch.length;
     } else {
       // Every token was invalid: nothing left to deliver to.
-      await deps.complete(job.notification_id, "skipped", invalid);
-      result.skipped++;
+      await complete("skipped", invalid);
+      result.skipped += batch.length;
     }
   }
   return result;
+}
+
+/**
+ * Several photos shared at once by one person to one group become a single
+ * push ("shared 3 new photos") instead of one per photo. Everything else is
+ * sent on its own. Order is kept by each batch's first job.
+ */
+export function coalesce(jobs: PushJob[]): PushJob[][] {
+  const batches: PushJob[][] = [];
+  const photos = new Map<string, PushJob[]>();
+  for (const job of jobs) {
+    if (job.kind !== "photo_added") {
+      batches.push([job]);
+      continue;
+    }
+    const key = `${job.user_id}|${job.group_id}|${job.actor_name ?? ""}`;
+    const batch = photos.get(key);
+    if (batch) {
+      batch.push(job);
+    } else {
+      const fresh = [job];
+      photos.set(key, fresh);
+      batches.push(fresh);
+    }
+  }
+  return batches;
 }

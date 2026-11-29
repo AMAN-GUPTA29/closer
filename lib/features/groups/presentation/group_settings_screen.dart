@@ -129,10 +129,12 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
     final ok = await showConfirmationDialog(
       context,
       title: 'Delete ${g.name}?',
-      message:
-          'This permanently deletes the group for all ${g.memberCount} '
-          '${g.memberCount == 1 ? 'member' : 'members'}, including its '
-          'invitations. This can’t be undone.',
+      message: g.memberCount <= 1
+          ? 'This permanently deletes the group, its photos and its '
+                'invitations. This can’t be undone.'
+          : 'This permanently deletes the group for all ${g.memberCount} '
+                'members, with its photos and invitations. This can’t be '
+                'undone.',
       confirmLabel: 'Delete group',
       destructive: true,
     );

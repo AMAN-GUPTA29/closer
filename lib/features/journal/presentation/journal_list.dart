@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/models/group_type.dart';
+import '../../../core/sync/content_refresh.dart';
 import '../../../core/theme/closer_icons.dart';
 import '../../../core/theme/closer_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -107,7 +108,12 @@ class JournalList extends ConsumerWidget {
           );
         }
         return RefreshIndicator(
-          onRefresh: () => ref.refresh(journalProvider(groupId).future),
+          onRefresh: () {
+            // Inside a group, also pick up a rename, a new owner or members.
+            final id = groupId;
+            if (id != null) refreshGroupContent(ref.invalidate, id);
+            return ref.refresh(journalProvider(groupId).future);
+          },
           child: NotificationListener<ScrollNotification>(
             onNotification: (n) {
               if (n.metrics.extentAfter < 800) {

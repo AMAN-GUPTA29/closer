@@ -318,7 +318,7 @@ class _PreviewSection extends StatelessWidget {
           ),
           const SizedBox(height: CloserSpacing.sm),
           CloserButton(
-            label: 'Join Group',
+            label: 'Join group',
             isLoading: joining,
             onPressed: onJoin,
           ),

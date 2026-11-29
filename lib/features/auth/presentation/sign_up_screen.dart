@@ -136,14 +136,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         const SizedBox(height: CloserSpacing.lg),
         FormErrorText(_error),
         CloserButton(
-          label: 'Sign Up',
+          label: 'Sign up',
           isLoading: _busy,
           onPressed: configured ? _submit : null,
         ),
         const SizedBox(height: CloserSpacing.sm),
         AuthSwitchPrompt(
           prompt: 'Already have an account?',
-          action: 'Sign In',
+          action: 'Sign in',
           onTap: () => context.go(Routes.signIn),
         ),
         const LegalFooter(),

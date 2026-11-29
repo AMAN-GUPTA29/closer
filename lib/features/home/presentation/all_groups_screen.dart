@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/sync/content_refresh.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/theme/closer_icons.dart';
 import '../../../core/theme/closer_theme.dart';
@@ -35,7 +36,11 @@ class AllGroupsScreen extends ConsumerWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => ref.refresh(myGroupsProvider.future),
+        onRefresh: () {
+          // Members, photos and counts too, not only the list.
+          refreshAllContent(ref.invalidate);
+          return ref.refresh(myGroupsProvider.future);
+        },
         child: AsyncBody(
           value: groups,
           onRetry: () => ref.invalidate(myGroupsProvider),

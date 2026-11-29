@@ -165,8 +165,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AddMemoryScreen), findsOneWidget);
     expect(find.text('Add more'), findsOneWidget, reason: 'one photo is in');
-    await tester.tap(find.text('Crew').last);
-    await tester.pumpAndSettle();
+    // The only group is already ticked.
     await tapButton(tester, 'Share');
     expect((await repo.photos(groupId)).photos, hasLength(1));
   });
@@ -450,7 +449,7 @@ void main() {
     expect((await repo.photos(groupId)).photos, hasLength(10));
   });
 
-  testWidgets('the + button shares into a chosen group', (tester) async {
+  testWidgets('the + button ticks the only group for you', (tester) async {
     await pump(tester);
     await tester.tap(find.byTooltip('Share a memory'));
     await tester.pumpAndSettle();
@@ -459,11 +458,9 @@ void main() {
     await addPhoto(tester);
     expect(
       find.text('Choose at least one group.'),
-      findsOneWidget,
-      reason: 'no group yet',
+      findsNothing,
+      reason: 'with one group there is nothing to choose',
     );
-    await tester.tap(find.text('Crew').last);
-    await tester.pumpAndSettle();
     await tapButton(tester, 'Share');
     expect(find.text('Shared with Crew'), findsOneWidget);
     expect((await repo.photos(groupId)).photos, hasLength(1));

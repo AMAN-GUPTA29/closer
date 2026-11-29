@@ -106,6 +106,11 @@ void main() {
         'expires in 6 days',
       );
       expect(
+        expiryLabel(now.add(const Duration(days: 6, hours: 23)), now),
+        'expires in 7 days',
+        reason: 'a new 7-day invite is not shown as 6 days',
+      );
+      expect(
         expiryLabel(now.subtract(const Duration(minutes: 1)), now),
         'expired',
       );

@@ -181,3 +181,35 @@ Deno.test("the service-account assertion is a valid RS256 JWT", async () => {
   );
   assert(ok, "signature verifies with the public key");
 });
+
+Deno.test("several photos from one person become one push", async () => {
+  const { d, completed, sent } = deps(
+    [
+      job({ notification_id: 1 }),
+      job({ notification_id: 2 }),
+      job({ notification_id: 3, kind: "member_joined" }),
+      job({ notification_id: 4, group_id: "g2", group_name: "Crew" }),
+      job({ notification_id: 5 }),
+    ],
+    {},
+  );
+  const bodies: string[] = [];
+  const send = d.send;
+  d.send = (token, message) => {
+    bodies.push(message.body);
+    return send(token, message);
+  };
+  const r = await runDispatch(d);
+  assertEquals(bodies, [
+    "Emma shared 3 new photos",
+    "Emma joined the group",
+    "Emma shared a new photo",
+  ]);
+  assertEquals(sent.length, 3);
+  assertEquals(
+    completed.map((c) => c[0]).sort(),
+    [1, 2, 3, 4, 5],
+    "every notification is completed",
+  );
+  assertEquals(r.sent, 5);
+});

@@ -6,12 +6,14 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
 import com.keeploom.app.R
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -50,7 +52,11 @@ class CloserWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_closer)
             val prefs = context.getSharedPreferences(HOME_WIDGET_PREFS, Context.MODE_PRIVATE)
             val signedIn = prefs.getString("closer.signedIn", null) == "true"
+            // With only one group there is nothing to choose: show it.
             val groupId = WidgetConfigStore.groupFor(context, widgetId)
+                ?: onlyGroup(prefs)?.takeIf { signedIn }?.also {
+                    WidgetConfigStore.set(context, widgetId, it)
+                }
             val snapshot = groupId?.let { prefs.getString("closer.group.$it", null) }
                 ?.let { runCatching { JSONObject(it) }.getOrNull() }
 
@@ -74,6 +80,14 @@ class CloserWidgetProvider : AppWidgetProvider() {
                 else -> showGroup(context, views, widgetId, snapshot)
             }
             manager.updateAppWidget(widgetId, views)
+        }
+
+        /** The user's group id when they have exactly one. */
+        private fun onlyGroup(prefs: SharedPreferences): String? {
+            val raw = prefs.getString("closer.groups", null) ?: return null
+            val list = runCatching { JSONArray(raw) }.getOrNull() ?: return null
+            if (list.length() != 1) return null
+            return list.optJSONObject(0)?.optString("id")?.takeIf { it.isNotEmpty() }
         }
 
         private fun showGroup(context: Context, views: RemoteViews, widgetId: Int, s: JSONObject) {
