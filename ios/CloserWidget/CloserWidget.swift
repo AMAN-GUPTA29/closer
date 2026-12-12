@@ -184,7 +184,6 @@ struct CloserWidgetView: View {
     }
 }
 
-@main
 struct CloserWidget: Widget {
     let kind = "CloserWidget"
 
@@ -195,5 +194,106 @@ struct CloserWidget: Widget {
         .configurationDisplayName("Keeploom")
         .description("The latest photo from one of your groups.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    }
+}
+
+// MARK: - Love note (lock screen)
+//
+// The partner's latest love note on the lock screen. The app writes it into
+// the App Group when a note arrives (push or opening the app):
+//   closer.lovenote   JSON {groupId, from, text, at}
+
+struct LoveNoteSnapshot: Decodable {
+    let groupId: String
+    let from: String
+    let text: String
+}
+
+struct LoveNoteEntry: TimelineEntry {
+    let date: Date
+    let note: LoveNoteSnapshot?
+    let signedIn: Bool
+}
+
+struct LoveNoteProvider: TimelineProvider {
+    func placeholder(in context: Context) -> LoveNoteEntry {
+        LoveNoteEntry(date: .now, note: LoveNoteSnapshot(groupId: "preview", from: "Emma", text: "Thinking of you"), signedIn: true)
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (LoveNoteEntry) -> Void) {
+        completion(context.isPreview ? placeholder(in: context) : current())
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<LoveNoteEntry>) -> Void) {
+        // No polling: the app reloads this widget when a note arrives.
+        completion(Timeline(entries: [current()], policy: .never))
+    }
+
+    private func current() -> LoveNoteEntry {
+        let raw = SharedStore.defaults?.string(forKey: "closer.lovenote")
+        let note = raw?.data(using: .utf8).flatMap { try? JSONDecoder().decode(LoveNoteSnapshot.self, from: $0) }
+        return LoveNoteEntry(date: .now, note: SharedStore.signedIn ? note : nil, signedIn: SharedStore.signedIn)
+    }
+}
+
+struct LoveNoteWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: LoveNoteEntry
+
+    var body: some View {
+        content
+            .containerBackground(for: .widget) { Color.clear }
+            .widgetURL(entry.note.flatMap { URL(string: "com.keeploom.app://group/\($0.groupId)") })
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let note = entry.note {
+            switch family {
+            case .accessoryInline:
+                Text("\(Image(systemName: "heart.fill")) \(note.from): \(note.text)")
+            default:
+                VStack(alignment: .leading, spacing: 1) {
+                    Label(note.from, systemImage: "heart.fill")
+                        .font(.caption2.weight(.semibold))
+                        .widgetAccentable()
+                    Text(note.text)
+                        .font(.footnote)
+                        .lineLimit(3)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Love note from \(note.from): \(note.text)")
+            }
+        } else {
+            switch family {
+            case .accessoryInline:
+                Text("\(Image(systemName: "heart")) No love note yet")
+            default:
+                Label(entry.signedIn ? "No love note yet" : "Sign in to Keeploom", systemImage: "heart")
+                    .font(.footnote)
+            }
+        }
+    }
+}
+
+struct LoveNoteWidget: Widget {
+    let kind = "LoveNoteWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: LoveNoteProvider()) { entry in
+            LoveNoteWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Love note")
+        .description("Your partner\u{2019}s latest note, on your lock screen.")
+        .supportedFamilies([.accessoryRectangular, .accessoryInline])
+    }
+}
+
+@main
+struct KeeploomWidgets: WidgetBundle {
+    var body: some Widget {
+        CloserWidget()
+        LoveNoteWidget()
     }
 }

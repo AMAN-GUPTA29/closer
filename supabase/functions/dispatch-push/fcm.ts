@@ -107,26 +107,52 @@ export class FcmClient {
           Authorization: `Bearer ${access}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          message: {
-            token,
-            notification: { title: message.title, body: message.body },
-            data: message.data,
-            android: {
-              priority: "high",
-              notification: {
-                channel_id: "closer_moments",
-                icon: "ic_stat_keeploom",
-                color: "#E84F6D",
-              },
-            },
-            apns: {
-              payload: { aps: { sound: "default", "content-available": 1 } },
-            },
-          },
-        }),
+        body: JSON.stringify({ message: fcmMessage(token, message) }),
       },
     );
     return classifyFcmResponse(res.status, await res.text());
   }
+}
+
+/**
+ * The FCM v1 message. Normally a visible notification on both platforms.
+ * With androidDataOnly, Android receives data only (the app shows the
+ * notification itself) and iPhone gets the alert through APNs.
+ */
+export function fcmMessage(
+  token: string,
+  message: PushMessage,
+): Record<string, unknown> {
+  if (message.androidDataOnly) {
+    return {
+      token,
+      data: message.data,
+      android: { priority: "high" },
+      apns: {
+        payload: {
+          aps: {
+            alert: { title: message.title, body: message.body },
+            sound: "default",
+            "content-available": 1,
+          },
+        },
+      },
+    };
+  }
+  return {
+    token,
+    notification: { title: message.title, body: message.body },
+    data: message.data,
+    android: {
+      priority: "high",
+      notification: {
+        channel_id: "closer_moments",
+        icon: "ic_stat_keeploom",
+        color: "#E84F6D",
+      },
+    },
+    apns: {
+      payload: { aps: { sound: "default", "content-available": 1 } },
+    },
+  };
 }

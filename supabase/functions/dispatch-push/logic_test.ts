@@ -8,6 +8,7 @@ import {
 } from "./logic.ts";
 import {
   classifyFcmResponse,
+  fcmMessage,
   pemToPkcs8,
   type ServiceAccount,
   signAssertion,
@@ -212,4 +213,21 @@ Deno.test("several photos from one person become one push", async () => {
     "every notification is completed",
   );
   assertEquals(r.sent, 5);
+});
+
+Deno.test("love notes never carry the note and draw their own Android notification", () => {
+  const m = buildMessage(job({ kind: "love_note" }));
+  assertEquals(m.body, "Emma sent you a love note 💗");
+  assertEquals(m.androidDataOnly, true);
+  const wire = fcmMessage("tok", m) as Record<string, unknown>;
+  assertEquals(wire.notification, undefined, "Android gets data only");
+  assertEquals(
+    (wire.apns as { payload: { aps: { alert: unknown } } }).payload.aps.alert,
+    { title: "My Love", body: "Emma sent you a love note 💗" },
+  );
+  const photo = fcmMessage("tok", buildMessage(job())) as Record<
+    string,
+    unknown
+  >;
+  assert(photo.notification, "other pushes are unchanged");
 });
