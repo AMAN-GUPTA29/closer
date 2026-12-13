@@ -92,6 +92,13 @@ class SupabaseRealtimeFeed implements RealtimeFeed {
           table: 'group_events',
           callback: (p) => emit('group_events', p),
         )
+        // A partner's love note (RLS: couples only).
+        .onPostgresChanges(
+          event: sb.PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'love_notes',
+          callback: (p) => emit('love_notes', p),
+        )
         // This user left or was removed from a group.
         .onPostgresChanges(
           event: sb.PostgresChangeEvent.insert,

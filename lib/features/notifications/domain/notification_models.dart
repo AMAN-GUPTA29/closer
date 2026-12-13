@@ -5,6 +5,7 @@ enum NotificationKind {
   memberJoined('member_joined'),
   milestoneAdded('milestone_added'),
   milestoneUpcoming('milestone_upcoming'),
+  loveNote('love_note'),
   unknown('');
 
   const NotificationKind(this.dbValue);
@@ -80,6 +81,8 @@ class AppNotification {
         milestoneTitle == null
             ? 'A special moment in $groupName is tomorrow'
             : '“$milestoneTitle” in $groupName is tomorrow',
+      // The note itself isn't repeated here; it's in the group.
+      NotificationKind.loveNote => '$who sent you a love note',
       NotificationKind.unknown => 'New activity in $groupName',
     };
   }

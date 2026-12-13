@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../core/config/app_config.dart';
 import '../groups/domain/group_models.dart';
+import '../love_notes/love_note_sync.dart';
 import '../notifications/push/push_service.dart';
 import 'widget_sync.dart';
 
@@ -17,6 +18,7 @@ import 'widget_sync.dart';
 @pragma('vm:entry-point')
 Future<void> closerBackgroundMessage(RemoteMessage message) async {
   final event = PushEvent.fromData(message.data);
+  if (event.type == 'love_note') return loveNoteBackgroundMessage(message);
   final groupId = event.groupId;
   if (groupId == null) return;
   if (event.type != 'photo_added' && event.type != 'milestone_added') return;

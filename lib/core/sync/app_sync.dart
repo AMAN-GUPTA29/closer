@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -11,10 +12,14 @@ import '../../features/auth/domain/auth_models.dart';
 import '../../features/groups/application/group_providers.dart';
 import '../../features/groups/domain/group_models.dart';
 import '../../features/journal/application/content_providers.dart';
+import '../../features/love_notes/application/love_note_providers.dart';
+import '../../features/love_notes/love_note_alerts.dart';
+import '../../features/love_notes/love_note_sync.dart';
 import '../../features/notifications/presentation/in_app_banner.dart';
 import '../../features/notifications/push/push_service.dart';
 import '../../features/photos/application/photo_providers.dart';
 import '../../features/widgets/widget_sync.dart';
+import '../models/group_type.dart';
 import '../routing/app_router.dart';
 import '../routing/routes.dart';
 import 'content_refresh.dart';
@@ -93,6 +98,7 @@ class _AppSyncState extends ConsumerState<AppSync> with WidgetsBindingObserver {
       // Realtime pauses in the background, so anything that changed while
       // away (new photos, renames, being removed) is fetched again.
       refreshAllContent(ref.invalidate);
+      unawaited(_guard(_syncLoveNoteWidget));
       // Picks up notifications allowed in Settings, or a token that wasn't
       // ready at launch. Does nothing when push is already running.
       if (ref.read(authControllerProvider) is SignedIn) {
@@ -122,6 +128,7 @@ class _AppSyncState extends ConsumerState<AppSync> with WidgetsBindingObserver {
       unawaited(ref.read(pushServiceProvider).stop());
       unawaited(ref.read(realtimeFeedProvider).stop());
       unawaited(_guard(() => ref.read(widgetSyncProvider).clear()));
+      unawaited(_guard(LoveNoteAlerts.clear));
       unawaited(_guard(_clearPhotoCache));
       return;
     }
@@ -129,12 +136,23 @@ class _AppSyncState extends ConsumerState<AppSync> with WidgetsBindingObserver {
     final push = ref.read(pushServiceProvider);
     _subs
       ..add(push.foreground.listen((e) => _refresh(e.groupId, notify: true)))
+      ..add(
+        push.foreground.where((e) => e.type == 'love_note').listen(_onLoveNote),
+      )
       ..add(push.opened.listen(_openGroup))
       ..add(
         ref.read(realtimeFeedProvider).start(userId).listen((c) {
           // This user left or was removed: drop the group everywhere.
           if (c.table == 'user_events') {
             refreshAllContent(ref.invalidate);
+            // Out of the couple: their note leaves the lock screen too.
+            unawaited(_guard(LoveNoteAlerts.clear));
+            return;
+          }
+          if (c.table == 'love_notes') {
+            final id = c.groupId;
+            if (id != null) ref.invalidate(loveNotesProvider(id));
+            unawaited(_guard(_syncLoveNoteWidget));
             return;
           }
           _refresh(c.groupId, notify: c.table == 'notifications');
@@ -142,7 +160,52 @@ class _AppSyncState extends ConsumerState<AppSync> with WidgetsBindingObserver {
         }),
       );
     if (status is SignedIn) unawaited(push.start());
+    if (status is SignedIn) unawaited(_guard(_startLoveNotes));
     if (status is SignedIn) unawaited(_recoverLostPhoto());
+  }
+
+  /// Tapping a pinned love note opens the couple's group, also when the tap
+  /// launched the app.
+  Future<void> _startLoveNotes() async {
+    void open(String groupId) =>
+        ref.read(routerProvider).push(Routes.group(groupId));
+    await LoveNoteAlerts.init(onOpen: open);
+    final launched = await LoveNoteAlerts.launchedFromGroup();
+    if (launched != null && mounted) open(launched);
+    await _syncLoveNoteWidget();
+  }
+
+  /// A love-note push while the app is open: show it in the group and pin it
+  /// to the lock screen.
+  void _onLoveNote(PushEvent e) {
+    final id = e.groupId;
+    if (id == null) return;
+    ref.invalidate(loveNotesProvider(id));
+    unawaited(
+      _guard(
+        () => showPartnerNote(
+          ref.read(loveNotesBackendProvider),
+          id,
+          _activeUser,
+        ),
+      ),
+    );
+  }
+
+  /// iPhone: keeps the lock-screen widget on the partner's latest note.
+  /// (Android's pinned note is only posted when a note arrives, so a note
+  /// the user swiped away doesn't come back.)
+  Future<void> _syncLoveNoteWidget() async {
+    if (!Platform.isIOS || _activeUser == null) return;
+    final groups = await ref.read(myGroupsProvider.future);
+    for (final g in groups.where((g) => g.type == GroupType.couple)) {
+      final note = await partnerNote(
+        ref.read(loveNotesBackendProvider),
+        g.id,
+        _activeUser,
+      );
+      if (note != null) await LoveNoteAlerts.present(note);
+    }
   }
 
   /// A photo taken just before Android stopped the app goes straight back

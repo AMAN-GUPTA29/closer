@@ -8,6 +8,10 @@ import 'app_failure.dart';
 /// Friendly text for each `closer:<key>` raised by the database.
 String backendMessage(String key) => switch (key) {
   'group_full' => 'This couple group already has two people.',
+  'invalid_note' => 'Write a note of up to 80 characters.',
+  'notes_couples_only' => 'Love notes are for couple groups.',
+  'no_partner' => 'Your partner hasn’t joined yet.',
+  'note_limit' => 'Wait a moment before sending another note.',
   'username_taken' => 'That username is taken. Try another one.',
   'invalid_username' =>
     'Usernames use 3–20 letters, numbers, dots or underscores.',

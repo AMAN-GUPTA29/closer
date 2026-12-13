@@ -11,6 +11,7 @@ import '../../../core/utils/dates.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../journal/presentation/journal_list.dart';
 import '../../journal/presentation/milestone_views.dart';
+import '../../love_notes/presentation/love_note_card.dart';
 import '../application/group_providers.dart';
 import '../../journal/application/content_providers.dart';
 import '../domain/group_models.dart';
@@ -68,6 +69,19 @@ class GroupHomeScreen extends ConsumerWidget {
     );
   }
 }
+
+/// An empty couple journal still shows the love note card above the
+/// empty state.
+Widget _withLoveNote(Group group, Widget empty) =>
+    group.type != GroupType.couple
+    ? empty
+    : ListView(
+        padding: const EdgeInsets.all(CloserSpacing.gutter),
+        children: [
+          LoveNoteCard(group: group),
+          empty,
+        ],
+      );
 
 /// The group is gone for this user: removed, left, or deleted.
 bool _notAMember(Object? error) =>
@@ -150,6 +164,18 @@ class _GroupHome extends ConsumerWidget {
                 JournalList(
                   groupId: group.id,
                   header: (context) => [
+                    if (group.type == GroupType.couple)
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(
+                          CloserSpacing.gutter,
+                          CloserSpacing.md,
+                          CloserSpacing.gutter,
+                          0,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: LoveNoteCard(group: group),
+                        ),
+                      ),
                     if (PassNotice.appliesTo(group))
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(
@@ -164,20 +190,24 @@ class _GroupHome extends ConsumerWidget {
                       ),
                     ...pinnedSlivers(context, ref, group),
                   ],
-                  emptyState: EmptyState(
-                    icon: CloserIcons.gallery,
-                    // An empty journal with photos: this member reported
-                    // them all, so they are hidden.
-                    title: group.photoCount > 0
-                        ? 'Nothing to show'
-                        : 'No memories yet',
-                    message: group.photoCount > 0
-                        ? 'Photos you reported are hidden for you.'
-                        : 'Share the first photo with ${group.name}.',
-                    action: CloserButton(
-                      label: 'Share a photo',
-                      icon: const Icon(CloserIcons.plus),
-                      onPressed: () => context.push(Routes.addMemory(group.id)),
+                  emptyState: _withLoveNote(
+                    group,
+                    EmptyState(
+                      icon: CloserIcons.gallery,
+                      // An empty journal with photos: this member reported
+                      // them all, so they are hidden.
+                      title: group.photoCount > 0
+                          ? 'Nothing to show'
+                          : 'No memories yet',
+                      message: group.photoCount > 0
+                          ? 'Photos you reported are hidden for you.'
+                          : 'Share the first photo with ${group.name}.',
+                      action: CloserButton(
+                        label: 'Share a photo',
+                        icon: const Icon(CloserIcons.plus),
+                        onPressed: () =>
+                            context.push(Routes.addMemory(group.id)),
+                      ),
                     ),
                   ),
                 ),

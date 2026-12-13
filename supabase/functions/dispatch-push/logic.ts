@@ -17,6 +17,12 @@ export interface PushMessage {
   body: string;
   /** Ids only. The app fetches content itself after authenticating. */
   data: Record<string, string>;
+  /**
+   * Android only gets the data, and the app draws the notification itself
+   * (love notes: a pinned note on the lock screen). iPhone still shows
+   * title and body.
+   */
+  androidDataOnly?: boolean;
 }
 
 export type SendResult = "ok" | "invalid" | "retry";
@@ -51,6 +57,9 @@ export function buildMessage(job: PushJob, count = 1): PushMessage {
         return [group, `${who} joined the group`];
       case "milestone_added":
         return [group, `${who} added a special moment`];
+      case "love_note":
+        // Never the note itself: the phone fetches it after signing in.
+        return [group, `${who} sent you a love note 💗`];
       case "milestone_upcoming":
         return [
           group,
@@ -70,6 +79,7 @@ export function buildMessage(job: PushJob, count = 1): PushMessage {
       group_id: job.group_id,
       notification_id: String(job.notification_id),
     },
+    ...(job.kind === "love_note" ? { androidDataOnly: true } : {}),
   };
 }
 
