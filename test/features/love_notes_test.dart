@@ -54,9 +54,7 @@ void main() {
     expect(find.text('Emma · just now'), findsOneWidget);
   });
 
-  testWidgets('writing a note sends it and shows it as yours', (
-    tester,
-  ) async {
+  testWidgets('writing a note sends it and shows it as yours', (tester) async {
     await openUs(tester);
     expect(find.textContaining('No note yet'), findsOneWidget);
     await tester.tap(find.text('Write a note'));

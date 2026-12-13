@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 30 November 2026
+Last updated: 13 December 2026
 
 Keeploom is a private place to share photos and moments with the people closest to you: a partner, friends or family. This policy explains what we collect, why, and the choices you have. We wrote it in plain language. If anything is unclear, contact us (see the end of this page).
 
@@ -16,6 +16,7 @@ Keeploom is a private place to share photos and moments with the people closest 
 - **Account details:** your email address, a password (stored only as a secure hash), your display name, and optionally a username and a profile photo.
 - **What you share:** photos, captions, the date a photo was taken, journal entries, milestones and special moments, and the groups you create or join.
 - **Reports:** if you report a photo, a moment or a person, we record who reported it, the reason, and what was reported (the photo and caption, the moment's title and note, or the person's name and profile photo).
+- **Love notes:** in a couple group, the latest short note each of you left the other. Only your partner can read it. It shows on their lock screen (a pinned notification on Android, a lock-screen widget on iPhone), so anyone who sees their phone may see it. The note itself never goes through Google's or Apple's notification servers: their phone fetches it from us.
 - **Blocks:** if you block someone, we record that you blocked them so we can keep you apart. They aren't told.
 - **Purchases:** which group a Keeploom Memories pass applies to, when it was bought and when it ends. Payments are handled by Apple or Google; we never see your card details.
 - **Device details for notifications:** a push token for your phone, so we can tell you when something new is shared. You can turn notifications off in Profile.
